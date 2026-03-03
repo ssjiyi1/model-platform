@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>编辑渠道 - 模型服务体验平台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div id="app">
+        <header class="top-header">
+            <div class="logo">
+                <i class="fas fa-cube"></i>
+                <span>模型服务体验平台</span>
+            </div>
+            <nav class="top-nav">
+                <a href="/pages/channel-list.html" class="nav-item active">
+                    <i class="fas fa-plug"></i>
+                    <span>渠道接入管理</span>
+                </a>
+                <a href="/pages/text-chat.html" class="nav-item">
+                    <i class="fas fa-robot"></i>
+                    <span>模型体验中心</span>
+                </a>
+            </nav>
+            <div class="header-right">
+                <span class="user-info">
+                    <i class="fas fa-user-circle"></i>
+                    管理员
+                </span>
+            </div>
+        </header>
+
+        <div class="main-container">
+            <aside class="side-nav">
+                <div class="side-nav-title">渠道管理</div>
+                <ul class="side-nav-menu">
+                    <li class="side-nav-item">
+                        <a href="/pages/channel-list.html">
+                            <i class="fas fa-list"></i>
+                            <span>渠道列表</span>
+                        </a>
+                    </li>
+                    <li class="side-nav-item active">
+                        <a href="/pages/channel-edit.html">
+                            <i class="fas fa-edit"></i>
+                            <span>编辑渠道</span>
+                        </a>
+                    </li>
+                </ul>
+            </aside>
+
+            <main class="content-area">
+                <div class="breadcrumb">
+                    <a href="/pages/channel-list.html">渠道接入管理</a>
+                    <span class="separator">/</span>
+                    <span>编辑渠道</span>
+                </div>
+
+                <div class="form-card">
+                    <div class="form-card-header">
+                        <h3><i class="fas fa-edit"></i> 编辑渠道配置</h3>
+                    </div>
+                    <div class="form-card-body">
+                        <form class="channel-form" id="channelForm">
+                            <div class="form-group">
+                                <label class="required">渠道名称</label>
+                                <input type="text" id="name" class="form-input" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>厂商</label>
+                                <input type="text" id="providerDisplay" class="form-input" disabled>
+                            </div>
+
+                            <div class="form-group">
+                                <label>模型类型</label>
+                                <input type="text" id="modelTypeDisplay" class="form-input" disabled>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="required">模型名称</label>
+                                <input type="text" id="modelName" class="form-input" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>API Key <span class="optional">(留空则不修改)</span></label>
+                                <div class="input-with-icon">
+                                    <input type="password" id="apiKey" class="form-input" placeholder="输入新的API Key以更新">
+                                    <button type="button" class="icon-btn" onclick="toggleApiKeyVisibility()">
+                                        <i class="fas fa-eye" id="apiKeyEye"></i>
+                                    </button>
+                                </div>
+                                <span class="form-hint">当前: <code id="currentApiKey"></code></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label>API 端点 <span class="optional">(可选)</span></label>
+                                <input type="text" id="endpoint" class="form-input">
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="button" class="ant-btn ant-btn-primary" onclick="updateChannel()">
+                                    <i class="fas fa-check"></i> 保存
+                                </button>
+                                <a href="/pages/channel-list.html" class="ant-btn">
+                                    <i class="fas fa-times"></i> 取消
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        let channelId = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            channelId = urlParams.get('id');
+            if (channelId) {
+                loadChannel(channelId);
+            } else {
+                Utils.showMessage('渠道ID不存在', 'error');
+                setTimeout(() => window.location.href = '/pages/channel-list.html', 1500);
+            }
+        });
+
+        async function loadChannel(id) {
+            try {
+                const channel = await ChannelApi.getDetail(id);
+                document.getElementById('name').value = channel.name;
+                document.getElementById('providerDisplay').value = channel.providerName;
+                document.getElementById('modelTypeDisplay').value = channel.modelTypeName;
+                document.getElementById('modelName').value = channel.modelName;
+                document.getElementById('currentApiKey').textContent = channel.apiKeyMasked;
+                document.getElementById('endpoint').value = channel.endpoint || '';
+            } catch (error) {
+                Utils.showMessage('加载渠道信息失败: ' + error.message, 'error');
+            }
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('apiKey');
+            const icon = document.getElementById('apiKeyEye');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fas fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fas fa-eye';
+            }
+        }
+
+        async function updateChannel() {
+            const name = document.getElementById('name').value.trim();
+            const modelName = document.getElementById('modelName').value.trim();
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const endpoint = document.getElementById('endpoint').value.trim();
+
+            if (!name) {
+                Utils.showMessage('请输入渠道名称', 'warning');
+                return;
+            }
+            if (!modelName) {
+                Utils.showMessage('请输入模型名称', 'warning');
+                return;
+            }
+
+            try {
+                const data = {
+                    name: name,
+                    modelName: modelName,
+                    apiKey: apiKey || null,
+                    endpoint: endpoint || null
+                };
+
+                await ChannelApi.update(channelId, data);
+                Utils.showMessage('渠道更新成功', 'success');
+                setTimeout(() => {
+                    window.location.href = '/pages/channel-list.html';
+                }, 1500);
+            } catch (error) {
+                Utils.showMessage('更新失败: ' + error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

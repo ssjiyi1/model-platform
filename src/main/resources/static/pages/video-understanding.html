@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频理解 - 模型服务体验平台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div id="app">
+        <header class="top-header">
+            <div class="logo">
+                <i class="fas fa-cube"></i>
+                <span>模型服务体验平台</span>
+            </div>
+            <nav class="top-nav">
+                <a href="/pages/channel-list.html" class="nav-item">
+                    <i class="fas fa-plug"></i>
+                    <span>渠道接入管理</span>
+                </a>
+                <a href="/pages/text-chat.html" class="nav-item active">
+                    <i class="fas fa-robot"></i>
+                    <span>模型体验中心</span>
+                </a>
+            </nav>
+            <div class="header-right">
+                <span class="user-info">
+                    <i class="fas fa-user-circle"></i>
+                    管理员
+                </span>
+            </div>
+        </header>
+
+        <div class="main-container">
+            <aside class="side-nav">
+                <div class="side-nav-title">体验类型</div>
+                <ul class="side-nav-menu">
+                    <li class="side-nav-item">
+                        <a href="/pages/text-chat.html">
+                            <i class="fas fa-comments"></i>
+                            <span>文本对话</span>
+                        </a>
+                    </li>
+                    <li class="side-nav-item">
+                        <a href="/pages/speech-synthesis.html">
+                            <i class="fas fa-microphone"></i>
+                            <span>语音合成</span>
+                        </a>
+                    </li>
+                    <li class="side-nav-item">
+                        <a href="/pages/video-generation.html">
+                            <i class="fas fa-video"></i>
+                            <span>视频生成</span>
+                        </a>
+                    </li>
+                    <li class="side-nav-item active">
+                        <a href="/pages/video-understanding.html">
+                            <i class="fas fa-brain"></i>
+                            <span>视频理解</span>
+                        </a>
+                    </li>
+                </ul>
+            </aside>
+
+            <main class="content-area">
+                <div class="breadcrumb">
+                    <a href="/pages/text-chat.html">模型体验中心</a>
+                    <span class="separator">/</span>
+                    <span>视频理解</span>
+                </div>
+
+                <div class="video-understand-container">
+                    <div class="video-upload-section">
+                        <div class="section-title">
+                            <i class="fas fa-upload"></i>
+                            上传视频
+                        </div>
+                        <div class="upload-area" id="uploadArea" onclick="document.getElementById('videoInput').click()">
+                            <input type="file" id="videoInput" accept="video/mp4,video/avi,video/quicktime,video/webm" style="display: none;" onchange="handleVideoUpload(this)">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>点击或拖拽视频到此处上传</p>
+                            <span>支持 MP4、AVI、MOV 格式，最大 100MB，时长限制 10 分钟</span>
+                        </div>
+
+                        <div id="videoPreviewSection" style="display: none;">
+                            <video id="videoPlayer" controls style="width: 100%; border-radius: 8px; background: #000;"></video>
+                        </div>
+
+                        <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button class="ant-btn ant-btn-primary" onclick="startAnalysis()">
+                                <i class="fas fa-play"></i> 开始分析
+                            </button>
+                            <button class="ant-btn" onclick="clearVideo()">
+                                <i class="fas fa-trash"></i> 清除视频
+                            </button>
+                        </div>
+
+                        <div style="margin-top: 24px;">
+                            <div class="section-title">
+                                <i class="fas fa-robot"></i>
+                                选择模型
+                            </div>
+                            <div id="modelList">
+                                <div style="text-align: center; padding: 20px; color: #999;">加载中...</div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 20px;">
+                            <div class="section-title">
+                                <i class="fas fa-cog"></i>
+                                分析参数
+                            </div>
+                            <div class="form-group">
+                                <label>分析深度</label>
+                                <select id="analysisDepth" class="form-select">
+                                    <option value="basic">基础分析</option>
+                                    <option value="standard" selected>标准分析</option>
+                                    <option value="deep">深度分析</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>输出格式</label>
+                                <select id="outputFormat" class="form-select">
+                                    <option value="summary" selected>内容摘要</option>
+                                    <option value="timeline">时间线分析</option>
+                                    <option value="detailed">详细报告</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>分析维度</label>
+                                <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">
+                                    <span class="tag tag-text dimension-tag active" data-value="person" onclick="toggleDimension(this)">人物</span>
+                                    <span class="tag tag-text dimension-tag active" data-value="scene" onclick="toggleDimension(this)">场景</span>
+                                    <span class="tag tag-text dimension-tag active" data-value="action" onclick="toggleDimension(this)">动作</span>
+                                    <span class="tag dimension-tag" data-value="object" onclick="toggleDimension(this)" style="background: #f5f5f5; color: #999;">物体</span>
+                                    <span class="tag dimension-tag" data-value="ocr" onclick="toggleDimension(this)" style="background: #f5f5f5; color: #999;">文字OCR</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="analysis-section">
+                        <div class="analysis-tabs">
+                            <button class="analysis-tab active" onclick="switchTab(0)">分析结果</button>
+                            <button class="analysis-tab" onclick="switchTab(1)">视频问答</button>
+                        </div>
+
+                        <div class="analysis-content" id="result-tab">
+                            <div id="noResultTip" style="text-align: center; padding: 60px; color: #999;">
+                                <i class="fas fa-brain" style="font-size: 48px; margin-bottom: 16px;"></i>
+                                <p>上传视频并点击"开始分析"后，结果将在此处展示</p>
+                            </div>
+                            <div id="analysisResult" style="display: none;"></div>
+                        </div>
+
+                        <div class="analysis-content" id="qa-tab" style="display: none;">
+                            <div style="background: #fafafa; padding: 16px; border-radius: 8px; margin-bottom: 16px;">
+                                <p style="color: #666; font-size: 13px;">
+                                    <i class="fas fa-info-circle" style="color: #1890ff; margin-right: 8px;"></i>
+                                    基于上传的视频内容，您可以提出任何问题，AI将为您解答。
+                                </p>
+                            </div>
+                            <div class="chat-messages" id="qaMessages" style="background: #fff; padding: 0; min-height: 200px;">
+                                <div style="text-align: center; padding: 40px; color: #999;">
+                                    <p>请先上传视频并进行分析</p>
+                                </div>
+                            </div>
+                            <div style="margin-top: 16px; display: flex; gap: 12px;">
+                                <input type="text" id="qaInput" class="form-input" placeholder="输入您的问题...">
+                                <button class="ant-btn ant-btn-primary" onclick="sendQuestion()">
+                                    <i class="fas fa-paper-plane"></i> 发送
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        let models = [];
+        let selectedModelId = null;
+        let videoFile = null;
+        let selectedDimensions = ['person', 'scene', 'action'];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadModels();
+        });
+
+        async function loadModels() {
+            try {
+                const response = await fetch('/api/channels/options?modelType=VIDEO_UNDERSTANDING');
+                const result = await response.json();
+                if (result.code === 200) {
+                    models = result.data || [];
+                    renderModels();
+                } else {
+                    document.getElementById('modelList').innerHTML =
+                        '<div style="text-align: center; padding: 20px; color: #999;">暂无可用视频理解模型</div>';
+                }
+            } catch (error) {
+                document.getElementById('modelList').innerHTML =
+                    '<div style="text-align: center; padding: 20px; color: #ff4d4f;">加载失败</div>';
+            }
+        }
+
+        function renderModels() {
+            const container = document.getElementById('modelList');
+            if (models.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 20px; color: #999;">暂无可用模型，请先配置视频理解渠道</div>';
+                return;
+            }
+            container.innerHTML = models.map((model, index) => `
+                <div class="model-select-card ${index === 0 ? 'active' : ''}" onclick="selectModel(${model.id})" id="model-${model.id}">
+                    <div class="model-icon ${model.provider.toLowerCase()}">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <div class="model-info">
+                        <h4>${model.name}</h4>
+                        <p>${model.providerName}</p>
+                    </div>
+                </div>
+            `).join('');
+            if (models.length > 0) selectModel(models[0].id);
+        }
+
+        function selectModel(id) {
+            selectedModelId = id;
+            document.querySelectorAll('.model-select-card').forEach(card => card.classList.remove('active'));
+            document.getElementById('model-' + id)?.classList.add('active');
+        }
+
+        function handleVideoUpload(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                if (file.size > 100 * 1024 * 1024) {
+                    Utils.showMessage('视频大小不能超过100MB', 'warning');
+                    return;
+                }
+                videoFile = file;
+                const url = URL.createObjectURL(file);
+                document.getElementById('videoPlayer').src = url;
+                document.getElementById('videoPreviewSection').style.display = 'block';
+                document.getElementById('uploadArea').style.display = 'none';
+            }
+        }
+
+        function clearVideo() {
+            videoFile = null;
+            document.getElementById('videoInput').value = '';
+            document.getElementById('videoPreviewSection').style.display = 'none';
+            document.getElementById('uploadArea').style.display = 'block';
+        }
+
+        function toggleDimension(el) {
+            const value = el.dataset.value;
+            const index = selectedDimensions.indexOf(value);
+            if (index > -1) {
+                selectedDimensions.splice(index, 1);
+                el.classList.remove('active');
+                el.style.background = '#f5f5f5';
+                el.style.color = '#999';
+            } else {
+                selectedDimensions.push(value);
+                el.classList.add('active');
+                el.style.background = '#e6f7ff';
+                el.style.color = '#1890ff';
+            }
+        }
+
+        function switchTab(index) {
+            document.querySelectorAll('.analysis-tab').forEach((t, i) => t.classList.toggle('active', i === index));
+            document.getElementById('result-tab').style.display = index === 0 ? 'block' : 'none';
+            document.getElementById('qa-tab').style.display = index === 1 ? 'block' : 'none';
+        }
+
+        async function startAnalysis() {
+            if (!videoFile) {
+                Utils.showMessage('请先上传视频', 'warning');
+                return;
+            }
+            if (!selectedModelId) {
+                Utils.showMessage('请选择一个视频理解模型', 'warning');
+                return;
+            }
+
+            Utils.showMessage('视频理解功能正在开发中，敬请期待！', 'info');
+        }
+
+        async function sendQuestion() {
+            const question = document.getElementById('qaInput').value.trim();
+            if (!question) {
+                Utils.showMessage('请输入问题', 'warning');
+                return;
+            }
+
+            Utils.showMessage('视频问答功能正在开发中，敬请期待！', 'info');
+        }
+    </script>
+
+    <style>
+        .dimension-tag.active {
+            background: #e6f7ff !important;
+            color: #1890ff !important;
+            cursor: pointer;
+        }
+        .dimension-tag {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+    </style>
+</body>
+</html>

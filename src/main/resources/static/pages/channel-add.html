@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新增渠道 - 模型服务体验平台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- 顶部一级导航 -->
+        <header class="top-header">
+            <div class="logo">
+                <i class="fas fa-cube"></i>
+                <span>模型服务体验平台</span>
+            </div>
+            <nav class="top-nav">
+                <a href="/pages/channel-list.html" class="nav-item active">
+                    <i class="fas fa-plug"></i>
+                    <span>渠道接入管理</span>
+                </a>
+                <a href="/pages/text-chat.html" class="nav-item">
+                    <i class="fas fa-robot"></i>
+                    <span>模型体验中心</span>
+                </a>
+            </nav>
+            <div class="header-right">
+                <span class="user-info">
+                    <i class="fas fa-user-circle"></i>
+                    管理员
+                </span>
+            </div>
+        </header>
+
+        <div class="main-container">
+            <!-- 左侧二级导航 -->
+            <aside class="side-nav">
+                <div class="side-nav-title">渠道管理</div>
+                <ul class="side-nav-menu">
+                    <li class="side-nav-item">
+                        <a href="/pages/channel-list.html">
+                            <i class="fas fa-list"></i>
+                            <span>渠道列表</span>
+                        </a>
+                    </li>
+                    <li class="side-nav-item active">
+                        <a href="/pages/channel-add.html">
+                            <i class="fas fa-plus-circle"></i>
+                            <span>新增渠道</span>
+                        </a>
+                    </li>
+                </ul>
+            </aside>
+
+            <!-- 主内容区 -->
+            <main class="content-area">
+                <!-- 面包屑 -->
+                <div class="breadcrumb">
+                    <a href="/pages/channel-list.html">渠道接入管理</a>
+                    <span class="separator">/</span>
+                    <span>新增渠道</span>
+                </div>
+
+                <!-- 表单卡片 -->
+                <div class="form-card">
+                    <div class="form-card-header">
+                        <h3><i class="fas fa-plus-circle"></i> 新增渠道配置</h3>
+                        <p class="form-desc">采用"最小干预"原则，仅需配置必要信息即可完成接入</p>
+                    </div>
+                    <div class="form-card-body">
+                        <form class="channel-form" id="channelForm">
+                            <div class="form-group">
+                                <label class="required">渠道名称</label>
+                                <input type="text" id="name" class="form-input" placeholder="请输入渠道名称，如：阿里云-通义千问" required>
+                                <span class="form-hint">便于识别的自定义名称</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="required">厂商</label>
+                                <select id="provider" class="form-select" required>
+                                    <option value="">请选择厂商</option>
+                                    <option value="ALIBABA">阿里云</option>
+                                    <option value="BAIDU">百度</option>
+                                    <option value="TENCENT">腾讯</option>
+                                    <option value="OPENAI">OpenAI</option>
+                                    <option value="ANTHROPIC">Anthropic</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="required">模型类型</label>
+                                <select id="modelType" class="form-select" required>
+                                    <option value="">请选择模型类型</option>
+                                    <option value="TEXT_CHAT">文本对话</option>
+                                    <option value="SPEECH_SYNTHESIS">语音合成</option>
+                                    <option value="VIDEO_GENERATION">视频生成</option>
+                                    <option value="VIDEO_UNDERSTANDING">视频理解</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="required">模型名称</label>
+                                <input type="text" id="modelName" class="form-input" placeholder="请输入模型名称，如：qwen-turbo" required>
+                                <span class="form-hint">厂商提供的模型标识符</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="required">API Key</label>
+                                <div class="input-with-icon">
+                                    <input type="password" id="apiKey" class="form-input" placeholder="请输入API Key" required>
+                                    <button type="button" class="icon-btn" onclick="toggleApiKeyVisibility()">
+                                        <i class="fas fa-eye" id="apiKeyEye"></i>
+                                    </button>
+                                </div>
+                                <span class="form-hint">将加密存储，确保安全</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label>API 端点 <span class="optional">(可选)</span></label>
+                                <input type="text" id="endpoint" class="form-input" placeholder="留空使用默认端点">
+                                <span class="form-hint">自定义API地址，一般无需配置</span>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="button" class="ant-btn ant-btn-primary" onclick="saveChannel()">
+                                    <i class="fas fa-check"></i> 保存
+                                </button>
+                                <a href="/pages/channel-list.html" class="ant-btn">
+                                    <i class="fas fa-times"></i> 取消
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        // 切换API Key显示/隐藏
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('apiKey');
+            const icon = document.getElementById('apiKeyEye');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fas fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fas fa-eye';
+            }
+        }
+
+        // 保存渠道
+        async function saveChannel() {
+            const name = document.getElementById('name').value.trim();
+            const provider = document.getElementById('provider').value;
+            const modelType = document.getElementById('modelType').value;
+            const modelName = document.getElementById('modelName').value.trim();
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const endpoint = document.getElementById('endpoint').value.trim();
+
+            // 表单验证
+            if (!name) {
+                Utils.showMessage('请输入渠道名称', 'warning');
+                return;
+            }
+            if (!provider) {
+                Utils.showMessage('请选择厂商', 'warning');
+                return;
+            }
+            if (!modelType) {
+                Utils.showMessage('请选择模型类型', 'warning');
+                return;
+            }
+            if (!modelName) {
+                Utils.showMessage('请输入模型名称', 'warning');
+                return;
+            }
+            if (!apiKey) {
+                Utils.showMessage('请输入API Key', 'warning');
+                return;
+            }
+
+            try {
+                const data = {
+                    name: name,
+                    provider: provider,
+                    modelType: modelType,
+                    modelName: modelName,
+                    apiKey: apiKey,
+                    endpoint: endpoint || null
+                };
+
+                await ChannelApi.create(data);
+                Utils.showMessage('渠道创建成功', 'success');
+                setTimeout(() => {
+                    window.location.href = '/pages/channel-list.html';
+                }, 1500);
+            } catch (error) {
+                Utils.showMessage('创建失败: ' + error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

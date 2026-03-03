@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>渠道列表 - 模型服务体验平台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- 顶部一级导航 -->
+        <header class="top-header">
+            <div class="logo">
+                <i class="fas fa-cube"></i>
+                <span>模型服务体验平台</span>
+            </div>
+            <nav class="top-nav">
+                <a href="/pages/channel-list.html" class="nav-item active">
+                    <i class="fas fa-plug"></i>
+                    <span>渠道接入管理</span>
+                </a>
+                <a href="/pages/text-chat.html" class="nav-item">
+                    <i class="fas fa-robot"></i>
+                    <span>模型体验中心</span>
+                </a>
+            </nav>
+            <div class="header-right">
+                <span class="user-info">
+                    <i class="fas fa-user-circle"></i>
+                    管理员
+                </span>
+            </div>
+        </header>
+
+        <div class="main-container">
+            <!-- 左侧二级导航 -->
+            <aside class="side-nav">
+                <div class="side-nav-title">渠道管理</div>
+                <ul class="side-nav-menu">
+                    <li class="side-nav-item active">
+                        <a href="/pages/channel-list.html">
+                            <i class="fas fa-list"></i>
+                            <span>渠道列表</span>
+                        </a>
+                    </li>
+                    <li class="side-nav-item">
+                        <a href="/pages/channel-add.html">
+                            <i class="fas fa-plus-circle"></i>
+                            <span>新增渠道</span>
+                        </a>
+                    </li>
+                </ul>
+            </aside>
+
+            <!-- 主内容区 -->
+            <main class="content-area">
+                <!-- 面包屑 -->
+                <div class="breadcrumb">
+                    <a href="#">渠道接入管理</a>
+                    <span class="separator">/</span>
+                    <span>渠道列表</span>
+                </div>
+
+                <!-- 筛选区 -->
+                <div class="filter-section">
+                    <div class="filter-item">
+                        <label>厂商：</label>
+                        <select id="filterProvider" class="ant-select">
+                            <option value="">全部</option>
+                            <option value="ALIBABA">阿里云</option>
+                            <option value="BAIDU">百度</option>
+                            <option value="TENCENT">腾讯</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label>模型类型：</label>
+                        <select id="filterModelType" class="ant-select">
+                            <option value="">全部</option>
+                            <option value="TEXT_CHAT">文本对话</option>
+                            <option value="SPEECH_SYNTHESIS">语音合成</option>
+                            <option value="VIDEO_GENERATION">视频生成</option>
+                            <option value="VIDEO_UNDERSTANDING">视频理解</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label>状态：</label>
+                        <select id="filterStatus" class="ant-select">
+                            <option value="">全部</option>
+                            <option value="ACTIVE">启用</option>
+                            <option value="INACTIVE">禁用</option>
+                        </select>
+                    </div>
+                    <button class="ant-btn ant-btn-primary" onclick="loadChannels()">
+                        <i class="fas fa-search"></i> 查询
+                    </button>
+                    <button class="ant-btn" onclick="resetFilters()">
+                        <i class="fas fa-redo"></i> 重置
+                    </button>
+                </div>
+
+                <!-- 操作栏 -->
+                <div class="action-bar">
+                    <a href="/pages/channel-add.html" class="ant-btn ant-btn-primary">
+                        <i class="fas fa-plus"></i> 新增渠道
+                    </a>
+                </div>
+
+                <!-- 数据表格 -->
+                <div class="table-container">
+                    <table class="ant-table">
+                        <thead>
+                            <tr>
+                                <th>渠道名称</th>
+                                <th>厂商</th>
+                                <th>模型类型</th>
+                                <th>模型名称</th>
+                                <th>API Key</th>
+                                <th>状态</th>
+                                <th>创建时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="channelTableBody">
+                            <tr><td colspan="8" style="text-align: center; padding: 40px; color: #999;">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 分页 -->
+                <div class="pagination">
+                    <span class="total" id="totalRecords">共 0 条</span>
+                    <div class="page-buttons" id="paginationButtons"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 删除确认对话框 -->
+    <div class="modal-overlay" id="deleteModal" style="display: none;">
+        <div class="modal">
+            <div class="modal-header">
+                <h4><i class="fas fa-exclamation-triangle" style="color: #faad14;"></i> 确认删除</h4>
+                <button class="modal-close" onclick="closeDeleteModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除渠道 "<span id="deleteChannelName"></span>" 吗？此操作不可恢复。</p>
+            </div>
+            <div class="modal-footer">
+                <button class="ant-btn" onclick="closeDeleteModal()">取消</button>
+                <button class="ant-btn ant-btn-primary" style="background: #ff4d4f; border-color: #ff4d4f;" onclick="confirmDelete()">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 测试结果对话框 -->
+    <div class="modal-overlay" id="testModal" style="display: none;">
+        <div class="modal">
+            <div class="modal-header">
+                <h4><i class="fas fa-plug"></i> 连通性测试结果</h4>
+                <button class="modal-close" onclick="closeTestModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="testResult"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="ant-btn ant-btn-primary" onclick="closeTestModal()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        let currentPage = 0;
+        let pageSize = 10;
+        let totalPages = 0;
+        let deleteChannelId = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadChannels();
+        });
+
+        async function loadChannels() {
+            try {
+                const params = { page: currentPage, size: pageSize };
+                const provider = document.getElementById('filterProvider').value;
+                const modelType = document.getElementById('filterModelType').value;
+                const status = document.getElementById('filterStatus').value;
+                if (provider) params.provider = provider;
+                if (modelType) params.modelType = modelType;
+                if (status) params.status = status;
+
+                const result = await ChannelApi.getList(params);
+                renderTable(result.content);
+                renderPagination(result.totalElements, result.totalPages);
+            } catch (error) {
+                Utils.showMessage('加载数据失败: ' + error.message, 'error');
+            }
+        }
+
+        function renderTable(channels) {
+            const tbody = document.getElementById('channelTableBody');
+            if (!channels || channels.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 40px; color: #999;">暂无数据</td></tr>';
+                return;
+            }
+            tbody.innerHTML = channels.map(channel => `
+                <tr>
+                    <td>${channel.name}</td>
+                    <td><span class="tag tag-${channel.provider.toLowerCase()}">${channel.providerName}</span></td>
+                    <td><span class="tag tag-${getModelTypeClass(channel.modelType)}">${channel.modelTypeName}</span></td>
+                    <td>${channel.modelName}</td>
+                    <td><code>${channel.apiKeyMasked}</code></td>
+                    <td><span class="status status-${channel.status.toLowerCase()}">${channel.statusName}</span></td>
+                    <td>${Utils.formatDateTime(channel.createdAt)}</td>
+                    <td class="action-cell">
+                        <button class="action-btn" title="测试连通性" onclick="testChannel(${channel.id})">
+                            <i class="fas fa-plug"></i>
+                        </button>
+                        <button class="action-btn" title="编辑" onclick="editChannel(${channel.id})">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="action-btn ${channel.status === 'ACTIVE' ? 'switch-off' : 'switch-on'}"
+                                title="${channel.status === 'ACTIVE' ? '点击禁用' : '点击启用'}"
+                                onclick="toggleStatus(${channel.id})">
+                            <i class="fas fa-toggle-${channel.status === 'ACTIVE' ? 'on' : 'off'}"></i>
+                        </button>
+                        <button class="action-btn danger" title="删除" onclick="showDeleteModal(${channel.id}, '${channel.name}')">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function getModelTypeClass(modelType) {
+            const map = { 'TEXT_CHAT': 'text', 'SPEECH_SYNTHESIS': 'speech', 'VIDEO_GENERATION': 'video', 'VIDEO_UNDERSTANDING': 'understand' };
+            return map[modelType] || 'text';
+        }
+
+        function renderPagination(total, pages) {
+            document.getElementById('totalRecords').textContent = `共 ${total} 条`;
+            totalPages = pages;
+            let html = `<button class="page-btn" onclick="goToPage(${currentPage - 1})" ${currentPage === 0 ? 'disabled' : ''}>&lt;</button>`;
+            for (let i = 0; i < pages && i < 5; i++) {
+                html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i + 1}</button>`;
+            }
+            html += `<button class="page-btn" onclick="goToPage(${currentPage + 1})" ${currentPage >= pages - 1 ? 'disabled' : ''}>&gt;</button>`;
+            document.getElementById('paginationButtons').innerHTML = html;
+        }
+
+        function goToPage(page) {
+            if (page < 0 || page >= totalPages) return;
+            currentPage = page;
+            loadChannels();
+        }
+
+        function resetFilters() {
+            document.getElementById('filterProvider').value = '';
+            document.getElementById('filterModelType').value = '';
+            document.getElementById('filterStatus').value = '';
+            currentPage = 0;
+            loadChannels();
+        }
+
+        async function testChannel(id) {
+            try {
+                Utils.showMessage('正在测试连通性...', 'info');
+                const result = await ChannelApi.testConnection(id);
+                const resultDiv = document.getElementById('testResult');
+                if (result.success) {
+                    resultDiv.innerHTML = `<div class="test-result success"><i class="fas fa-check-circle"></i><span>连通性测试成功！响应时间: ${result.responseTime}ms</span></div>`;
+                } else {
+                    resultDiv.innerHTML = `<div class="test-result error"><i class="fas fa-times-circle"></i><span>连通性测试失败: ${result.message}</span></div>`;
+                }
+                document.getElementById('testModal').style.display = 'flex';
+            } catch (error) {
+                Utils.showMessage('测试失败: ' + error.message, 'error');
+            }
+        }
+
+        function closeTestModal() { document.getElementById('testModal').style.display = 'none'; }
+
+        function editChannel(id) { window.location.href = `/pages/channel-edit.html?id=${id}`; }
+
+        async function toggleStatus(id) {
+            try {
+                await ChannelApi.toggleStatus(id);
+                Utils.showMessage('状态切换成功', 'success');
+                loadChannels();
+            } catch (error) {
+                Utils.showMessage('状态切换失败: ' + error.message, 'error');
+            }
+        }
+
+        function showDeleteModal(id, name) {
+            deleteChannelId = id;
+            document.getElementById('deleteChannelName').textContent = name;
+            document.getElementById('deleteModal').style.display = 'flex';
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').style.display = 'none';
+            deleteChannelId = null;
+        }
+
+        async function confirmDelete() {
+            if (!deleteChannelId) return;
+            try {
+                await ChannelApi.delete(deleteChannelId);
+                Utils.showMessage('渠道删除成功', 'success');
+                closeDeleteModal();
+                loadChannels();
+            } catch (error) {
+                Utils.showMessage('删除失败: ' + error.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
